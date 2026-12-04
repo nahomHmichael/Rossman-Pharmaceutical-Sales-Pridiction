@@ -87,3 +87,48 @@ The repository has a number of files including python scripts, jupyter notebooks
 git clone  https://github.com/nahomHmichael/Rossman-Pharmaceutical-Sales-Pridiction
 pip install -r requirements.txt
 ```
+
+## Reproduce the forecasting demo
+
+From the repository root, run:
+
+```text
+uv sync --frozen --python 3.12
+uv run pytest
+uv run python forecast.py
+uv run streamlit run forecast_dashboard.py
+```
+
+The default input is the existing dashboard sample. Use `--data` for a compatible
+Rossmann training CSV and `--holdout-days` to configure the number of held-out
+observed dates. All stores on the same date stay on the same side of the split.
+The seasonal baseline uses training-only medians per store and weekday with a
+global fallback. Ridge and random forest get the same known-in-advance calendar
+and promotion features. Customer counts are deliberately excluded. Closed dates
+receive zero forecasts. MAE includes all rows, while RMSPE excludes zero actuals
+and is reported as a fraction.
+
+Training writes the random forest model and metrics to `artifacts/`. Only load a
+model generated locally from a trusted checkout. The demo model is fixed in
+advance, so the holdout remains an evaluation set. The old LSTM and Prophet
+explorations remain available as experiments outside the supported demo runtime.
+
+```text
+docker build -f Dockerfile.forecast -t rossmann-forecast .
+docker run --rm -p 8501:8501 rossmann-forecast
+```
+
+The demo trains on the first 10 stores in sorted order. Pass --all-stores to train
+on the entire input.
+
+With the bundled input and the default 28-date holdout (July 4–31, 2015,
+280 rows), the demo produced:
+
+| Model | MAE | RMSPE |
+| --- | ---: | ---: |
+| Store and weekday median | 871.60 | 21.36% |
+| Ridge | 1539.10 | 39.33% |
+| Random forest | 506.03 | 12.05% |
+
+These metrics describe the bounded demo. Run with all stores and multiple
+chronological folds before drawing a general conclusion about model quality.

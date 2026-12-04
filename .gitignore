@@ -1,3 +1,6 @@
 __pycache__
 Modelling Utilities
 datasets
+/artifacts/
+/.venv/
+/.pytest_cache/
