@@ -28,7 +28,10 @@ def test_training_artifact_powers_dashboard(tmp_path, monkeypatch):
     assert scores["holdout_first_date"] > scores["training_last_date"]
     assert scores["holdout_rows"] > 0
     monkeypatch.chdir(tmp_path)
-    app = AppTest.from_file(str(project / "forecast_dashboard.py")).run()
+    # Allow a cold Streamlit startup when other suites share the runner.
+    app = AppTest.from_file(
+        str(project / "forecast_dashboard.py"), default_timeout=30
+    ).run()
     assert not app.exception
     app.button[0].click().run()
     assert not app.exception
