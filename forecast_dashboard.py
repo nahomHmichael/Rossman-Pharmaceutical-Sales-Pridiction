@@ -1,5 +1,6 @@
 """Streamlit demo for the locally trained Rossmann forecast."""
 
+import json
 from pathlib import Path
 
 import joblib
@@ -30,4 +31,18 @@ if st.button("Forecast"):
             }
         ]
     )
-    st.metric("Expected sales", f"{predict(joblib.load(path), rows)[0]:,.0f}")
+    model = joblib.load(path)
+    estimate = predict(model, rows)[0]
+    alternate = predict(model, rows.assign(Promo=int(not promo)))[0]
+    st.metric("Expected sales", f"{estimate:,.0f}")
+    st.metric("With promotion switched " + ("off" if promo else "on"), f"{alternate:,.0f}", delta=f"{alternate-estimate:+,.0f}")
+    st.caption("This difference compares model predictions and does not estimate a causal effect.")
+
+metrics = path.with_name("metrics.json")
+if metrics.is_file():
+    report = json.loads(metrics.read_bytes())
+    st.subheader("Holdout errors")
+    st.caption(f'{report["holdout_rows"]} rows from {report["holdout_first_date"]}. Lower is better.')
+    scores = pd.DataFrame.from_dict(report["scores"], orient="index")
+    scores["RMSPE (%)"] = 100 * scores.pop("RMSPE")
+    st.dataframe(scores.round(2))
